@@ -135,21 +135,18 @@ def insert_char(note):
 
 
 def insert_pinyin(note):
-    if isEmpty(f_pinyin, note):
-        wiktBase = "https://en.wiktionary.org"
-        wiktStub = "/wiki/"
+    if isEmpty(f_pinyin, note) and not isEmpty(f_char, note):
+        wiktBase = "https://www.mdbg.net"
+        wiktStub = "/chinese/dictionary?wdqb="
         wiktURL = wiktBase + wiktStub + getFieldValue(f_char, note)
         wiktHTML = requests.get(wiktURL).content
         wiktHTML = BeautifulSoup(wiktHTML, features="html.parser")
-        atags = wiktHTML.select("a")
-        for i in range(len(atags)):
-            try:
-                found = len(re.findall("Pinyin", atags[i].get("href")))
-            except:
-                found = 0
-            if found:
-                final = atags[i + 1].text
-                break
+        pinyin_div = wiktHTML.find("div", class_="pinyin")
+        if pinyin_div:
+            spans = pinyin_div.find_all("span")
+            final = " ".join(span.text.strip() for span in spans)
+        else:
+            final = ""
         try:
             return toNote(final, f_pinyin, note)
         except:
